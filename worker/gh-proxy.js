@@ -3,11 +3,15 @@ const RELEASE_API_PATHS = new Set([
   '/api/repos/RE-TikaRa/GSAU-Card/releases/latest',
 ])
 
+const RELEASE_PATH = /^\/RE-TikaRa\/(?:GSAULife|GSAU-Card)\/releases\/(?:(?:tag|expanded_assets)\/[\w.+-]+|download\/[\w.+-]+\/[\w.+-]+)$/
+const GUIDE_IMAGE_PATHS = new Set([1, 2, 3].map((index) =>
+  `/raw/RE-TikaRa/ImgHosting/main/${encodeURIComponent(`2026年7月5日 GSAU-Card教程 (${index}).jpg`)}`,
+))
+
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url)
     const isApi = url.pathname.startsWith('/api/')
-    const isRaw = url.pathname.startsWith('/raw/')
     if (isApi && (request.method !== 'GET' || !RELEASE_API_PATHS.has(url.pathname))) {
       return new Response('Not Found', { status: 404 })
     }
@@ -18,10 +22,12 @@ export default {
     let target
     if (isApi) {
       target = 'https://api.github.com' + url.pathname.slice(4)
-    } else if (isRaw) {
+    } else if (GUIDE_IMAGE_PATHS.has(url.pathname)) {
       target = 'https://raw.githubusercontent.com' + url.pathname.slice(4) + url.search
-    } else {
+    } else if (RELEASE_PATH.test(url.pathname)) {
       target = 'https://github.com' + url.pathname + url.search
+    } else {
+      return new Response('Not Found', { status: 404 })
     }
 
     const headers = {
